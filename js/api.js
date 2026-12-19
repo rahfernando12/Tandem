@@ -18,8 +18,13 @@ export async function syncAllFromBackend() {
 
   try {
     const sep = state.scriptUrl.includes("?") ? "&" : "?";
-    const url = `${state.scriptUrl}${sep}action=syncAll&token=${encodeURIComponent(state.userToken)}`;
-    const res = await fetch(url);
+    const url = `${state.scriptUrl}${sep}action=syncAll&token=${encodeURIComponent(state.userToken)}&_ts=${Date.now()}`;
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      cache: "no-store"
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     if (json.status !== "ok") throw new Error(json.message || "Sync failed");
 
@@ -37,8 +42,10 @@ export async function syncAllFromBackend() {
     statusHandler("connected", "Synced");
     return true;
   } catch (err) {
+    console.error("[Tandem] syncAllFromBackend failed:", err);
     statusHandler("error", "Offline");
-    errorHandler("Could not reach Google Sheet. Using local device cache.");
+    const detail = err && err.message ? ` (${err.message})` : "";
+    errorHandler(`Could not reach Google Sheet${detail}. Using local device cache.`);
     return false;
   }
 }
@@ -54,6 +61,8 @@ export async function postAction(action, payload) {
   try {
     const res = await fetch(state.scriptUrl, {
       method: "POST",
+      redirect: "follow",
+      cache: "no-store",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         action,
@@ -61,13 +70,16 @@ export async function postAction(action, payload) {
         payload
       })
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     if (json.status !== "ok") throw new Error(json.message || "Write failed");
     statusHandler("connected", "Synced");
     return json;
   } catch (err) {
+    console.error(`[Tandem] postAction(${action}) failed:`, err);
     statusHandler("error", "Sync Err");
-    errorHandler("Saved on your phone, but Google Sheets sync failed.");
-    return { status: "error", message: err.message };
+    const detail = err && err.message ? ` (${err.message})` : "";
+    errorHandler(`Saved on your phone, but Google Sheets sync failed${detail}.`);
+    return { status: "error", message: err && err.message ? err.message : String(err) };
   }
 }

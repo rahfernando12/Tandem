@@ -95,6 +95,13 @@ export function sanitizeStateDates() {
   state.habitLogs = cleanLogs;
 }
 
+function resolveScriptUrl() {
+  const stored = (localStorage.getItem(KEYS.scriptUrl) || "").trim();
+  if (stored.startsWith("https://")) return stored;
+  const fallback = (DEFAULT_SCRIPT_URL || "").trim();
+  return fallback.startsWith("https://") ? fallback : "";
+}
+
 export const state = {
   activeTab: "today",
   selectedDate: todayISO(),
@@ -107,7 +114,7 @@ export const state = {
   ]),
   habitLogs: readJSON(KEYS.habitLogs, {}),
   navOrder: readJSON(KEYS.navOrder, DEFAULT_NAV_ORDER),
-  scriptUrl: localStorage.getItem(KEYS.scriptUrl) || DEFAULT_SCRIPT_URL,
+  scriptUrl: resolveScriptUrl(),
   userToken: localStorage.getItem(KEYS.userToken) || "primary"
 };
 
@@ -115,6 +122,7 @@ sanitizeStateDates();
 
 export function persistState() {
   sanitizeStateDates();
+  state.scriptUrl = (state.scriptUrl || "").trim();
   localStorage.setItem(KEYS.moods, JSON.stringify(state.moods));
   localStorage.setItem(KEYS.habits, JSON.stringify(state.habits));
   localStorage.setItem(KEYS.habitLogs, JSON.stringify(state.habitLogs));

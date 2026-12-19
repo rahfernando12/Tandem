@@ -141,7 +141,32 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-renderAll();
-if (state.scriptUrl) {
+let lastAutoSyncAt = 0;
+const AUTO_SYNC_DEBOUNCE_MS = 15000;
+
+function triggerAutoSync(force = false) {
+  if (!state.scriptUrl) return;
+  const now = Date.now();
+  if (!force && now - lastAutoSyncAt < AUTO_SYNC_DEBOUNCE_MS) return;
+  lastAutoSyncAt = now;
   syncAllFromBackend().then(renderAll);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    triggerAutoSync();
+  }
+});
+
+window.addEventListener("online", () => {
+  triggerAutoSync(true);
+});
+
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) {
+    triggerAutoSync();
+  }
+});
+
+renderAll();
+triggerAutoSync(true);

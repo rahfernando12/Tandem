@@ -1,4 +1,4 @@
-const CACHE_NAME = "tandem-v1.0.2";
+const CACHE_NAME = "tandem-v1.0.3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -39,7 +39,24 @@ self.addEventListener("fetch", (event) => {
   if (url.hostname.includes("script.google.com") || url.hostname.includes("googleusercontent.com")) {
     return;
   }
+
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((networkRes) => {
+        if (networkRes && networkRes.ok) {
+          const copy = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkRes;
+      })
+      .catch(() =>
+        caches.match(event.request).then((cached) =>
+          cached || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined)
+        )
+      )
   );
 });
