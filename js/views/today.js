@@ -8,9 +8,51 @@ import {
   getGlobalStreak,
   loadSampleData,
   escapeHtml,
-  persistState
+  persistState,
+  formatAxisDate
 } from "../state.js";
 import { postAction } from "../api.js";
+
+export function openCommentsPopup({ openSheet, closeSheet, navigate }) {
+  const entries = [...state.moods].sort((a, b) => b.date.localeCompare(a.date));
+  const withNotes = entries.filter((m) => (m.note && m.note.trim()) || (m.tags && m.tags.length));
+  const list = entries; // Show all entries, highlighting notes
+
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>Comments &amp; Journal Log</h2>
+      <button class="close-btn" id="closeComments" type="button" aria-label="Close">&times;</button>
+    </div>
+    <p class="helper-text">${withNotes.length} entries with notes across ${entries.length} logged days. Tap any day to edit it.</p>
+
+    <div class="comment-list">
+      ${list.length ? list.map((m) => {
+        const emo = getEmotionByScore(m.score);
+        return `
+          <button class="comment-item" data-date="${m.date}" type="button">
+            <div class="comment-top">
+              <span>${formatAxisDate(m.date)} · ${m.date}</span>
+              <span class="comment-score">${emo ? emo.emoji : ""} ${m.score}/10</span>
+            </div>
+            <div class="comment-body">${m.note ? escapeHtml(m.note) : `<span style="color:var(--text-muted);font-style:italic;">No comment — ${emo ? emo.label : ""}</span>`}</div>
+            ${m.tags?.length ? `<div class="comment-tags">${m.tags.join(" · ")}</div>` : ""}
+          </button>
+        `;
+      }).join("") : `<div class="empty-box">No mood entries logged yet.</div>`}
+    </div>
+  `);
+
+  const panel = document.getElementById("sheetPanel");
+  panel.querySelector("#closeComments").addEventListener("click", closeSheet);
+  panel.querySelectorAll(".comment-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedDate = btn.dataset.date;
+      closeSheet();
+      navigate("mood");
+    });
+  });
+}
 
 export function renderTrendChart(container, inspectEl, moods, range, onSelectRange) {
   const sorted = [...moods].sort((a, b) => a.date.localeCompare(b.date));
@@ -73,8 +115,8 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
       ${list.length > 1 ? `<path d="${areaPath}" fill="url(#tandemGrad)" />` : ""}
       ${list.length > 1 ? `<path d="${linePath}" fill="none" stroke="#D94625" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
       ${nodes}
-      <text x="${padL}" y="${H - 4}" font-family="JetBrains Mono" font-size="10" fill="#666258">${list[0].date.slice(5)}</text>
-      ${list.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#666258">${list[list.length - 1].date.slice(5)}</text>` : ""}
+      <text x="${padL}" y="${H - 4}" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[0].date)}</text>
+      ${list.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[list.length - 1].date)}</text>` : ""}
     </svg>
   `;
 
@@ -82,8 +124,8 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
     const m = list[idx];
     const emo = getEmotionByScore(m.score);
     inspectEl.innerHTML = `
-      <span><strong>${m.date}</strong> · ${emo ? emo.emoji + " " + emo.short : ""} ${m.note ? "— " + escapeHtml(m.note) : ""}</span>
-      <strong>${m.score}/10</strong>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${formatAxisDate(m.date)}</strong> · ${emo ? emo.emoji + " " + emo.short : ""}${m.note ? " — " + escapeHtml(m.note) : ""}</span>
+      <strong style="flex-shrink:0;">${m.score}/10</strong>
     `;
   };
 
@@ -95,7 +137,7 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
   });
 }
 
-export function renderTodayView(root, { navigate, rerender }) {
+export function renderTodayView(root, { navigate, rerender, openSheet, closeSheet }) {
   const date = state.selectedDate;
   const mood = getMoodForDate(date);
   const emo = mood ? getEmotionByScore(mood.score) : null;
@@ -113,10 +155,9 @@ export function renderTodayView(root, { navigate, rerender }) {
     <section class="reveal">
       <div class="section-head">
         <span class="kicker">Today's Summary</span>
-        <span class="kicker">${date}</span>
+        <button id="openCommentsBtn" class="link-btn" type="button">💬 Comments Log (${state.moods.length})</button>
       </div>
 
-      <!-- Mood Snapshot -->
       <button id="goMoodCard" class="card card-btn" type="button" style="margin-bottom: 12px;">
         <div class="mood-summary-row">
           <span class="mood-emoji-lg">${emo ? emo.emoji : "🌤️"}</span>
@@ -131,7 +172,6 @@ export function renderTodayView(root, { navigate, rerender }) {
         ${mood?.note ? `<p class="mood-note-preview">“${escapeHtml(mood.note)}”</p>` : ""}
       </button>
 
-      <!-- Habits Snapshot -->
       <div class="card">
         <div class="section-head" style="margin-bottom: 4px;">
           <span class="kicker">Habits · ${doneCount} of ${activeHabits.length} Done (${pct}%)</span>
@@ -152,7 +192,6 @@ export function renderTodayView(root, { navigate, rerender }) {
       </div>
     </section>
 
-    <!-- Telemetry Strip -->
     <section class="reveal reveal-2">
       <div class="telemetry">
         <div class="metric">
@@ -173,7 +212,6 @@ export function renderTodayView(root, { navigate, rerender }) {
       </div>
     </section>
 
-    <!-- 7-Day Overview Chart -->
     <section class="reveal reveal-3">
       <div class="section-head">
         <span class="kicker">Overview Trend</span>
@@ -190,8 +228,10 @@ export function renderTodayView(root, { navigate, rerender }) {
 
   root.querySelector("#goMoodCard").addEventListener("click", () => navigate("mood"));
   root.querySelector("#goHabitsBtn").addEventListener("click", () => navigate("habits"));
+  root.querySelector("#openCommentsBtn").addEventListener("click", () => {
+    openCommentsPopup({ openSheet, closeSheet, navigate });
+  });
 
-  // Allow quick toggle right from summary chips
   root.querySelectorAll("#quickHabitChips .mini-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const hid = chip.dataset.hid;

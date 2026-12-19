@@ -1,5 +1,4 @@
 :root {
-  /* Palette: Tactile Instrument / Swiss Ledger */
   --bg: #F4F1EA;
   --surface: #FCFBF7;
   --surface-pressed: #ECE7DC;
@@ -15,13 +14,11 @@
   --ok-soft: rgba(42, 111, 78, 0.12);
   --err: #B82E1E;
 
-  /* Geometry */
   --radius: 12px;
   --radius-sm: 8px;
   --nav-h: 66px;
   --max-w: 500px;
 
-  /* Typography */
   --font-display: 'Fraunces', Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-body: 'DM Sans', sans-serif;

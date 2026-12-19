@@ -1,9 +1,9 @@
 import { EMOTIONS, FEELING_TAGS } from "../config.js";
 import { state, getMoodForDate, persistState, escapeHtml } from "../state.js";
 import { postAction } from "../api.js";
-import { renderTrendChart } from "./today.js";
+import { renderTrendChart, openCommentsPopup } from "./today.js";
 
-export function renderMoodView(root, { rerender }) {
+export function renderMoodView(root, { rerender, openSheet, closeSheet, navigate }) {
   const date = state.selectedDate;
   const existing = getMoodForDate(date);
 
@@ -17,7 +17,7 @@ export function renderMoodView(root, { rerender }) {
           <span class="kicker">Mood Zone</span>
           <h2 class="page-title">How are you feeling?</h2>
         </div>
-        <span class="kicker">${date}</span>
+        <button id="moodCommentsBtn" class="ghost-btn" type="button">💬 Log (${state.moods.length})</button>
       </div>
 
       <div class="emotion-grid" id="emotionGrid" role="radiogroup" aria-label="Select your mood">
@@ -78,6 +78,10 @@ export function renderMoodView(root, { rerender }) {
   const saveBtn = root.querySelector("#saveMoodBtn");
   const statusEl = root.querySelector("#moodSaveStatus");
   const noteInput = root.querySelector("#moodNoteInput");
+
+  root.querySelector("#moodCommentsBtn").addEventListener("click", () => {
+    openCommentsPopup({ openSheet, closeSheet, navigate });
+  });
 
   root.querySelectorAll(".emotion-tile").forEach((tile) => {
     tile.addEventListener("click", () => {

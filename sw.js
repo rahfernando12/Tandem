@@ -1,4 +1,4 @@
-const CACHE_NAME = "tandem-v1.0.1";
+const CACHE_NAME = "tandem-v1.0.2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -36,7 +36,6 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Never cache Google Apps Script API calls
   if (url.hostname.includes("script.google.com") || url.hostname.includes("googleusercontent.com")) {
     return;
   }

@@ -1,4 +1,4 @@
-import { state, persistState } from "./state.js";
+import { state, persistState, sanitizeStateDates } from "./state.js";
 
 let statusHandler = () => {};
 let errorHandler = () => {};
@@ -32,6 +32,7 @@ export async function syncAllFromBackend() {
     if (json.data.habitLogs && typeof json.data.habitLogs === "object") {
       state.habitLogs = json.data.habitLogs;
     }
+    sanitizeStateDates();
     persistState();
     statusHandler("connected", "Synced");
     return true;

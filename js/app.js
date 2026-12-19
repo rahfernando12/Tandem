@@ -101,7 +101,6 @@ function renderAll() {
   else renderStubView(el.viewRoot, state.activeTab);
 }
 
-// Top Bar Controls
 el.prevDayBtn.addEventListener("click", () => {
   state.selectedDate = addDays(state.selectedDate, -1);
   renderAll();
@@ -138,12 +137,10 @@ bindApiCallbacks(
   }
 );
 
-// Register Service Worker for PWA offline caching
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-// Boot
 renderAll();
 if (state.scriptUrl) {
   syncAllFromBackend().then(renderAll);

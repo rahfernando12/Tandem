@@ -9,6 +9,26 @@ const KEYS = {
   userToken: "tandem_user_token_v1"
 };
 
+/**
+ * Bulletproof date normalizer: converts JS Date strings (e.g. "Tue Dec 01 2026 00:00:00 GMT+0300..."),
+ * ISO timestamps, or YYYY-MM-DD into a clean local "YYYY-MM-DD" string.
+ */
+export function normalizeDateStr(val) {
+  if (!val) return "";
+  const s = String(val).trim();
+  const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return s;
+}
+
 export function todayISO() {
   const d = new Date();
   const offset = d.getTimezoneOffset() * 60000;
@@ -16,18 +36,28 @@ export function todayISO() {
 }
 
 export function addDays(isoDate, delta) {
-  const d = new Date(isoDate + "T12:00:00");
+  const clean = normalizeDateStr(isoDate) || todayISO();
+  const d = new Date(clean + "T12:00:00");
   d.setDate(d.getDate() + delta);
   return d.toISOString().slice(0, 10);
 }
 
 export function formatShortDate(isoDate) {
+  const clean = normalizeDateStr(isoDate);
   const today = todayISO();
-  if (isoDate === today) return "Today";
-  if (isoDate === addDays(today, -1)) return "Yesterday";
-  if (isoDate === addDays(today, 1)) return "Tomorrow";
-  const d = new Date(isoDate + "T12:00:00");
+  if (clean === today) return "Today";
+  if (clean === addDays(today, -1)) return "Yesterday";
+  if (clean === addDays(today, 1)) return "Tomorrow";
+  const d = new Date(clean + "T12:00:00");
+  if (isNaN(d.getTime())) return clean;
   return d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
+}
+
+export function formatAxisDate(isoDate) {
+  const clean = normalizeDateStr(isoDate);
+  const d = new Date(clean + "T12:00:00");
+  if (isNaN(d.getTime())) return clean.slice(5);
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
 function readJSON(key, fallback) {
@@ -37,6 +67,32 @@ function readJSON(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+export function sanitizeStateDates() {
+  // Deduplicate & normalize moods
+  const moodMap = new Map();
+  for (const m of state.moods) {
+    const d = normalizeDateStr(m.date);
+    if (!d) continue;
+    moodMap.set(d, { ...m, date: d, score: Number(m.score) });
+  }
+  state.moods = Array.from(moodMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+  // Normalize habit startDates
+  state.habits = state.habits.map((h) => ({
+    ...h,
+    startDate: normalizeDateStr(h.startDate) || todayISO()
+  }));
+
+  // Normalize habitLogs keys
+  const cleanLogs = {};
+  for (const [rawDate, map] of Object.entries(state.habitLogs || {})) {
+    const d = normalizeDateStr(rawDate);
+    if (!d) continue;
+    cleanLogs[d] = { ...(cleanLogs[d] || {}), ...map };
+  }
+  state.habitLogs = cleanLogs;
 }
 
 export const state = {
@@ -49,14 +105,16 @@ export const state = {
     { id: "h_water",   name: "Hydrate 3L",      emoji: "💧", startDate: todayISO(), targetDays: 21, active: true },
     { id: "h_read",    name: "Read 20 Mins",    emoji: "📚", startDate: todayISO(), targetDays: 0,  active: true }
   ]),
-  habitLogs: readJSON(KEYS.habitLogs, {}), // { "2026-12-19": { "h_workout": true } }
+  habitLogs: readJSON(KEYS.habitLogs, {}),
   navOrder: readJSON(KEYS.navOrder, DEFAULT_NAV_ORDER),
   scriptUrl: localStorage.getItem(KEYS.scriptUrl) || DEFAULT_SCRIPT_URL,
   userToken: localStorage.getItem(KEYS.userToken) || "primary"
 };
 
+sanitizeStateDates();
+
 export function persistState() {
-  state.moods.sort((a, b) => a.date.localeCompare(b.date));
+  sanitizeStateDates();
   localStorage.setItem(KEYS.moods, JSON.stringify(state.moods));
   localStorage.setItem(KEYS.habits, JSON.stringify(state.habits));
   localStorage.setItem(KEYS.habitLogs, JSON.stringify(state.habitLogs));
@@ -70,11 +128,13 @@ export function getActiveHabits() {
 }
 
 export function isHabitDone(date, habitId) {
-  return Boolean(state.habitLogs[date] && state.habitLogs[date][habitId]);
+  const clean = normalizeDateStr(date);
+  return Boolean(state.habitLogs[clean] && state.habitLogs[clean][habitId]);
 }
 
 export function getMoodForDate(date) {
-  return state.moods.find((m) => m.date === date) || null;
+  const clean = normalizeDateStr(date);
+  return state.moods.find((m) => m.date === clean) || null;
 }
 
 export function getHabitStreak(habitId) {
@@ -90,12 +150,21 @@ export function getHabitStreak(habitId) {
   return streak;
 }
 
+export function getHabitCompletionRate(habitId, days = 30) {
+  let done = 0;
+  const base = todayISO();
+  for (let i = 0; i < days; i++) {
+    if (isHabitDone(addDays(base, -i), habitId)) done++;
+  }
+  return Math.round((done / days) * 100);
+}
+
 export function getHabitDayProgress(habit, refDate) {
   if (!habit.targetDays || habit.targetDays <= 0) {
     return "Ongoing goal";
   }
-  const start = new Date((habit.startDate || todayISO()) + "T12:00:00");
-  const cur = new Date(refDate + "T12:00:00");
+  const start = new Date((normalizeDateStr(habit.startDate) || todayISO()) + "T12:00:00");
+  const cur = new Date((normalizeDateStr(refDate) || todayISO()) + "T12:00:00");
   const diff = Math.floor((cur - start) / 86400000) + 1;
   const clamped = Math.max(1, diff);
   if (clamped > habit.targetDays) {
@@ -162,7 +231,7 @@ export function loadSampleData() {
   }));
 
   const active = getActiveHabits();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 14; i++) {
     const d = addDays(base, -i);
     state.habitLogs[d] = state.habitLogs[d] || {};
     active.forEach((h, idx) => {

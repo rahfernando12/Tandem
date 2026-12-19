@@ -26,34 +26,26 @@ button, input, select {
   color: inherit;
 }
 
-button {
-  touch-action: manipulation;
-}
+button { touch-action: manipulation; }
 
 button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Intentional Motion 1: Staggered initial reveal */
 @keyframes riseIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.reveal {
-  animation: riseIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.reveal { animation: riseIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .reveal-2 { animation-delay: 0.05s; }
 .reveal-3 { animation-delay: 0.1s; }
 .reveal-4 { animation-delay: 0.15s; }
 
-/* Fixed Top Bar */
 .topbar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0; left: 0; right: 0;
   z-index: 30;
   background: rgba(244, 241, 234, 0.92);
   backdrop-filter: blur(12px);
@@ -73,13 +65,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   gap: 8px;
 }
 
-.brand {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  min-width: 0;
-}
-
+.brand { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 .brand h1 {
   margin: 0;
   font-family: var(--font-display);
@@ -87,7 +73,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-
 .brand-tag {
   font-family: var(--font-mono);
   font-size: 9px;
@@ -96,12 +81,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: var(--text-muted);
   white-space: nowrap;
 }
+@media (max-width: 375px) { .brand-tag { display: none; } }
 
-@media (max-width: 375px) {
-  .brand-tag { display: none; }
-}
-
-/* Date Stepper */
 .date-stepper {
   display: inline-flex;
   align-items: center;
@@ -110,10 +91,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 999px;
   padding: 2px;
 }
-
 .step-btn {
-  width: 28px;
-  height: 28px;
+  width: 28px; height: 28px;
   border: none;
   background: transparent;
   border-radius: 50%;
@@ -123,7 +102,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: var(--text-muted);
 }
 .step-btn:hover { background: var(--surface-pressed); color: var(--text); }
-
 .date-pill {
   border: none;
   background: transparent;
@@ -135,7 +113,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   white-space: nowrap;
 }
 
-/* Sync Button */
 .sync-btn {
   display: inline-flex;
   align-items: center;
@@ -150,18 +127,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   cursor: pointer;
   white-space: nowrap;
 }
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-muted);
-}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
 .status-dot.connected { background: var(--ok); }
 .status-dot.syncing { background: var(--accent); }
 .status-dot.error { background: var(--err); }
 
-/* Main Canvas */
 .app {
   max-width: var(--max-w);
   margin: 0 auto;
@@ -171,7 +141,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   gap: 22px;
 }
 
-/* Error Banner */
 .banner {
   display: none;
   max-width: calc(var(--max-w) - 32px);
@@ -188,20 +157,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .banner.visible { display: flex; }
 .banner button {
-  background: none;
-  border: none;
+  background: none; border: none;
   font-family: var(--font-mono);
   font-size: 11px;
   text-decoration: underline;
   cursor: pointer;
 }
 
-/* Fixed Bottom Nav */
 .bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: 0; left: 0; right: 0;
   z-index: 35;
   background: rgba(252, 251, 247, 0.94);
   backdrop-filter: blur(14px);
@@ -211,7 +176,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: flex;
   justify-content: center;
 }
-
 .nav-inner {
   width: 100%;
   max-width: var(--max-w);
@@ -219,7 +183,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
 }
-
 .nav-item {
   position: relative;
   border: none;
@@ -233,33 +196,18 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   cursor: pointer;
   padding: 6px 2px;
 }
-
 .nav-item svg {
-  width: 21px;
-  height: 21px;
-  stroke: currentColor;
-  fill: none;
+  width: 21px; height: 21px;
+  stroke: currentColor; fill: none;
   stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linecap: round; stroke-linejoin: round;
 }
-
-.nav-item span {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-}
-
-.nav-item.active {
-  color: var(--accent-text);
-}
-
+.nav-item span { font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+.nav-item.active { color: var(--accent-text); }
 .nav-item.active::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 22%;
-  right: 22%;
+  top: 0; left: 22%; right: 22%;
   height: 2px;
   background: var(--accent);
   border-radius: 0 0 2px 2px;

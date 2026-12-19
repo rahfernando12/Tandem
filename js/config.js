@@ -1,6 +1,6 @@
 // Optional: Paste your deployed Google Apps Script /exec URL here,
 // or leave blank and enter it inside Menu -> Google Sheets Sync on your phone.
-export const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/YOUR_DEPLOYED_URL_HERE/exec";
+export const DEFAULT_SCRIPT_URL = "";
 
 export const EMOTIONS = [
   { score: 10, emoji: "🏆", label: "On Top of the World", short: "Peak" },
