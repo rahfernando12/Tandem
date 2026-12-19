@@ -1,0 +1,28 @@
+:root {
+  /* Palette: Tactile Instrument / Swiss Ledger */
+  --bg: #F4F1EA;
+  --surface: #FCFBF7;
+  --surface-pressed: #ECE7DC;
+  --surface-done: #EFECE3;
+  --text: #161614;
+  --text-muted: #666258;
+  --accent: #D94625;
+  --accent-text: #B83518;
+  --accent-soft: rgba(217, 70, 37, 0.11);
+  --accent-shadow: #9E2E15;
+  --border: #DCD7CC;
+  --ok: #2A6F4E;
+  --ok-soft: rgba(42, 111, 78, 0.12);
+  --err: #B82E1E;
+
+  /* Geometry */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --nav-h: 66px;
+  --max-w: 500px;
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
+}
