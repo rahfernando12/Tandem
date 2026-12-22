@@ -4,6 +4,8 @@ const KEYS = {
   moods: "tandem_moods_v1",
   habits: "tandem_habit_defs_v1",
   habitLogs: "tandem_habit_logs_v1",
+  profile: "tandem_profile_v1",
+  partner: "tandem_partner_v1",
   navOrder: "tandem_nav_order_v1",
   scriptUrl: "tandem_script_url_v1",
   userToken: "tandem_user_token_v1"
@@ -69,6 +71,47 @@ function readJSON(key, fallback) {
   }
 }
 
+export function sanitizePartnerData(rawPartner) {
+  if (!rawPartner || typeof rawPartner !== "object") return null;
+
+  const moodMap = new Map();
+  const rawMoods = Array.isArray(rawPartner.moods) ? rawPartner.moods : [];
+  for (const m of rawMoods) {
+    const d = normalizeDateStr(m && m.date);
+    const score = Number(m && m.score);
+    if (!d || isNaN(score) || score < 1 || score > 10) continue;
+    // Privacy boundary: partner moods only store date and numeric score (never notes or tags)
+    moodMap.set(d, { date: d, score });
+  }
+  const moods = Array.from(moodMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+  const rawHabits = Array.isArray(rawPartner.habits) ? rawPartner.habits : [];
+  const habits = rawHabits
+    .filter((h) => h && h.id)
+    .map((h) => ({
+      id: String(h.id),
+      name: String(h.name || "Habit"),
+      emoji: String(h.emoji || "✨"),
+      startDate: normalizeDateStr(h.startDate) || todayISO(),
+      targetDays: Number(h.targetDays || 0),
+      active: h.active !== false && String(h.active).toLowerCase() !== "false"
+    }));
+
+  const habitLogs = {};
+  for (const [rawDate, map] of Object.entries(rawPartner.habitLogs || {})) {
+    const d = normalizeDateStr(rawDate);
+    if (!d || !map || typeof map !== "object") continue;
+    habitLogs[d] = { ...(habitLogs[d] || {}), ...map };
+  }
+
+  return {
+    name: String(rawPartner.name || "Partner").trim() || "Partner",
+    moods,
+    habits,
+    habitLogs
+  };
+}
+
 export function sanitizeStateDates() {
   // Deduplicate & normalize moods
   const moodMap = new Map();
@@ -93,6 +136,17 @@ export function sanitizeStateDates() {
     cleanLogs[d] = { ...(cleanLogs[d] || {}), ...map };
   }
   state.habitLogs = cleanLogs;
+
+  // Normalize profile & partner
+  if (!state.profile || typeof state.profile !== "object") {
+    state.profile = { name: "You", userId: state.userToken || "primary" };
+  } else {
+    state.profile = {
+      name: String(state.profile.name || "You").trim() || "You",
+      userId: String(state.profile.userId || state.userToken || "primary").trim() || "primary"
+    };
+  }
+  state.partner = sanitizePartnerData(state.partner);
 }
 
 function resolveScriptUrl() {
@@ -106,6 +160,7 @@ export const state = {
   activeTab: "today",
   selectedDate: todayISO(),
   chartRange: "7",
+  usChartRange: "7",
   moods: readJSON(KEYS.moods, []),
   habits: readJSON(KEYS.habits, [
     { id: "h_workout", name: "Morning Workout", emoji: "🏃", startDate: todayISO(), targetDays: 30, active: true },
@@ -113,6 +168,8 @@ export const state = {
     { id: "h_read",    name: "Read 20 Mins",    emoji: "📚", startDate: todayISO(), targetDays: 0,  active: true }
   ]),
   habitLogs: readJSON(KEYS.habitLogs, {}),
+  profile: readJSON(KEYS.profile, { name: "You", userId: "primary" }),
+  partner: readJSON(KEYS.partner, null),
   navOrder: readJSON(KEYS.navOrder, DEFAULT_NAV_ORDER),
   scriptUrl: resolveScriptUrl(),
   userToken: localStorage.getItem(KEYS.userToken) || "primary"
@@ -126,9 +183,61 @@ export function persistState() {
   localStorage.setItem(KEYS.moods, JSON.stringify(state.moods));
   localStorage.setItem(KEYS.habits, JSON.stringify(state.habits));
   localStorage.setItem(KEYS.habitLogs, JSON.stringify(state.habitLogs));
+  localStorage.setItem(KEYS.profile, JSON.stringify(state.profile));
+  if (state.partner) {
+    localStorage.setItem(KEYS.partner, JSON.stringify(state.partner));
+  } else {
+    localStorage.removeItem(KEYS.partner);
+  }
   localStorage.setItem(KEYS.navOrder, JSON.stringify(state.navOrder));
   localStorage.setItem(KEYS.scriptUrl, state.scriptUrl);
   localStorage.setItem(KEYS.userToken, state.userToken);
+}
+
+export function getPartnerActiveHabits() {
+  if (!state.partner || !Array.isArray(state.partner.habits)) return [];
+  return state.partner.habits.filter((h) => h.active !== false);
+}
+
+export function isPartnerHabitDone(date, habitId) {
+  if (!state.partner || !state.partner.habitLogs) return false;
+  const clean = normalizeDateStr(date);
+  return Boolean(state.partner.habitLogs[clean] && state.partner.habitLogs[clean][habitId]);
+}
+
+export function getPartnerMoodForDate(date) {
+  if (!state.partner || !Array.isArray(state.partner.moods)) return null;
+  const clean = normalizeDateStr(date);
+  return state.partner.moods.find((m) => m.date === clean) || null;
+}
+
+export function getPartnerHabitStreak(habitId) {
+  if (!state.partner) return 0;
+  let streak = 0;
+  let cursor = todayISO();
+  if (!isPartnerHabitDone(cursor, habitId)) {
+    cursor = addDays(cursor, -1);
+  }
+  while (isPartnerHabitDone(cursor, habitId)) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+export function getPartnerOverallHabitCompletion(days = 7) {
+  const active = getPartnerActiveHabits();
+  if (!active.length) return 0;
+  let done = 0;
+  const total = active.length * days;
+  const base = todayISO();
+  for (let i = 0; i < days; i++) {
+    const d = addDays(base, -i);
+    for (const h of active) {
+      if (isPartnerHabitDone(d, h.id)) done++;
+    }
+  }
+  return Math.round((done / total) * 100);
 }
 
 export function getActiveHabits() {

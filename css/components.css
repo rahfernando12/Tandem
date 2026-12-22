@@ -511,3 +511,352 @@
 .form-row { display: flex; gap: 8px; align-items: center; }
 .helper-text { margin: 0; font-size: 12px; color: var(--text-muted); }
 .empty-box { text-align: center; padding: 28px 14px; color: var(--text-muted); }
+
+/* =========================================================================
+   US TAB — PARTNER SHARING (SWISS LEDGER READ-ONLY VIEW)
+   ========================================================================= */
+.us-ledger-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.us-col {
+  padding: 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.us-col + .us-col {
+  border-left: 1px solid var(--border);
+}
+
+.us-person-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.us-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.us-dot.partner { background: var(--partner-accent); }
+
+.us-person-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-mood-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.us-mood-emoji {
+  font-size: 30px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.us-mood-score {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.us-mood-denom {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.us-mood-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-habit-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.us-habit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-habit-count {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.us-habit-pct {
+  color: var(--text-muted);
+}
+
+.us-progress-track {
+  height: 6px;
+  background: var(--surface-pressed);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill.partner {
+  background: var(--partner-accent);
+}
+
+/* Dual-Line Chart Legend & Inspect Header */
+.us-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.us-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.us-legend-swatch {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.us-legend-swatch.partner { background: var(--partner-accent); }
+
+.us-chart-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-inspect-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.us-inspect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+.us-inspect-pill.primary strong { color: var(--accent-text); }
+.us-inspect-pill.partner strong { color: var(--partner-accent); }
+
+/* Read-Only Partner Habits List */
+.us-habit-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.us-habit-row + .us-habit-row {
+  border-top: 1px solid var(--border);
+}
+
+.us-habit-row.done {
+  background: var(--surface-done);
+}
+
+.us-habit-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.us-readonly-indicator {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: transparent;
+  flex-shrink: 0;
+}
+
+.us-habit-row.done .us-readonly-indicator {
+  background: var(--partner-accent);
+  border-color: var(--partner-accent);
+  color: #FCFBF7;
+}
+
+.us-habit-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.us-habit-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-streak-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.us-streak-badge.hot {
+  background: var(--partner-accent-soft);
+  border-color: transparent;
+  color: var(--partner-accent);
+}
+
+/* Section 4: 7-Day Consistency Telemetry Strip */
+.us-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-tel-col {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.us-tel-col + .us-tel-col {
+  border-left: 1px solid var(--border);
+}
+
+.us-tel-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.us-tel-val {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.us-tel-val.primary { color: var(--accent-text); }
+.us-tel-val.partner { color: var(--partner-accent); }
+
+/* Unconnected / Setup Guide Card */
+.us-setup-card {
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.us-setup-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.us-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  word-break: break-all;
+}

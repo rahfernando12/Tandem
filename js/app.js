@@ -4,6 +4,7 @@ import { bindApiCallbacks, syncAllFromBackend } from "./api.js";
 import { renderTodayView } from "./views/today.js";
 import { renderHabitsView } from "./views/habits.js";
 import { renderMoodView } from "./views/mood.js";
+import { renderUsView } from "./views/us.js";
 import { renderStubView } from "./views/stubs.js";
 import { openMenuSheet } from "./views/menu.js";
 
@@ -98,6 +99,7 @@ function renderAll() {
   if (state.activeTab === "today") renderTodayView(el.viewRoot, ctx);
   else if (state.activeTab === "habits") renderHabitsView(el.viewRoot, ctx);
   else if (state.activeTab === "mood") renderMoodView(el.viewRoot, ctx);
+  else if (state.activeTab === "us") renderUsView(el.viewRoot, ctx);
   else renderStubView(el.viewRoot, state.activeTab);
 }
 

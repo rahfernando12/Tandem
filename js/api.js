@@ -1,4 +1,4 @@
-import { state, persistState, sanitizeStateDates } from "./state.js";
+import { state, persistState, sanitizeStateDates, normalizeDateStr } from "./state.js";
 
 let statusHandler = () => {};
 let errorHandler = () => {};
@@ -28,15 +28,50 @@ export async function syncAllFromBackend() {
     const json = await res.json();
     if (json.status !== "ok") throw new Error(json.message || "Sync failed");
 
-    if (Array.isArray(json.data.moods)) {
-      state.moods = json.data.moods;
+    const data = json.data || {};
+
+    if (Array.isArray(data.moods)) {
+      state.moods = data.moods;
     }
-    if (Array.isArray(json.data.habits) && json.data.habits.length > 0) {
-      state.habits = json.data.habits;
+    if (Array.isArray(data.habits) && data.habits.length > 0) {
+      state.habits = data.habits;
     }
-    if (json.data.habitLogs && typeof json.data.habitLogs === "object") {
-      state.habitLogs = json.data.habitLogs;
+    if (data.habitLogs && typeof data.habitLogs === "object") {
+      state.habitLogs = data.habitLogs;
     }
+
+    if (data.profile && typeof data.profile === "object") {
+      state.profile = {
+        name: String(data.profile.name || "You").trim() || "You",
+        userId: String(data.profile.userId || state.userToken || "primary").trim() || "primary"
+      };
+    }
+
+    if (data.partner && typeof data.partner === "object") {
+      const normalizedPartnerMoods = Array.isArray(data.partner.moods)
+        ? data.partner.moods.map((m) => ({
+            date: normalizeDateStr(m && m.date),
+            score: Number(m && m.score)
+          }))
+        : [];
+
+      const normalizedPartnerLogs = {};
+      for (const [rawDate, logMap] of Object.entries(data.partner.habitLogs || {})) {
+        const cleanDate = normalizeDateStr(rawDate);
+        if (!cleanDate || !logMap || typeof logMap !== "object") continue;
+        normalizedPartnerLogs[cleanDate] = { ...(normalizedPartnerLogs[cleanDate] || {}), ...logMap };
+      }
+
+      state.partner = {
+        name: String(data.partner.name || "Partner").trim() || "Partner",
+        moods: normalizedPartnerMoods,
+        habits: Array.isArray(data.partner.habits) ? data.partner.habits : [],
+        habitLogs: normalizedPartnerLogs
+      };
+    } else if (data.partner === null) {
+      state.partner = null;
+    }
+
     sanitizeStateDates();
     persistState();
     statusHandler("connected", "Synced");

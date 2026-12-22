@@ -43,7 +43,7 @@ export const NAV_MODULES = {
   habits: { id: "habits", label: "Habits", tag: "Habit Ledger",  icon: "check" },
   mood:   { id: "mood",   label: "Mood",   tag: "Mood Ledger",   icon: "heart" },
   gym:    { id: "gym",    label: "Gym",    tag: "Phase 3",       icon: "dumbbell" },
-  us:     { id: "us",     label: "Us",     tag: "Phase 2",       icon: "users" },
+  us:     { id: "us",     label: "Us",     tag: "Us Ledger",     icon: "users" },
   coach:  { id: "coach",  label: "Coach",  tag: "Phase 4",       icon: "spark" }
 };
 
