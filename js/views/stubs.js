@@ -1,10 +1,13 @@
+import { getDisplayNames, escapeHtml } from "../state.js";
+
 export function renderStubView(root, tabId) {
+  const { me, partner } = getDisplayNames();
   const copy = {
     us: {
-      kicker: "Phase 2 · Coming Next",
+      kicker: "Partner Ledger",
       title: "Us — Partner Ledger",
       emoji: "🤝",
-      desc: "Side-by-side daily mood comparison (scores only—private thoughts stay private), shared habit streaks, and activity highlights with your wife."
+      desc: `Side-by-side daily mood comparison (scores only—private thoughts stay private), shared habit streaks, and activity highlights for ${escapeHtml(me.name)} and ${escapeHtml(partner.name)}.`
     },
     gym: {
       kicker: "Phase 3 · Planned",
@@ -16,7 +19,7 @@ export function renderStubView(root, tabId) {
       kicker: "Phase 4 · Planned",
       title: "AI Coach Playbook",
       emoji: "✨",
-      desc: "Powered by Gemini via your Google Apps Script backend. Spots what habits and workouts lift your low-mood days and suggests your next gym session."
+      desc: "Powered by Gemini via your Google Apps Script backend. Spots what habits and workouts lift low-mood days and suggests the next gym session."
     }
   }[tabId];
 

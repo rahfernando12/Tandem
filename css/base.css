@@ -21,6 +21,16 @@ body {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--nav-h) + 28px);
 }
 
+body.signed-out {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+}
+body.signed-out .topbar,
+body.signed-out .bottom-nav,
+body.signed-out .banner {
+  display: none !important;
+}
+
 button, input, select {
   font-family: inherit;
   color: inherit;

@@ -1,9 +1,17 @@
 import { NAV_MODULES } from "../config.js";
-import { state, persistState, loadSampleData } from "../state.js";
+import {
+  state,
+  persistState,
+  loadSampleData,
+  getDisplayNames,
+  clearSessionForSignOut,
+  escapeHtml
+} from "../state.js";
 import { syncAllFromBackend } from "../api.js";
 
 export function openMenuSheet({ openSheet, closeSheet, navigate, rerender }) {
   const renderDrawer = () => {
+    const { me } = getDisplayNames();
     const rows = state.navOrder.map((id, idx) => {
       const mod = NAV_MODULES[id];
       const isPinned = idx < 4;
@@ -27,6 +35,15 @@ export function openMenuSheet({ openSheet, closeSheet, navigate, rerender }) {
         <h2>Menu &amp; Navigation</h2>
         <button class="close-btn" id="closeMenu" type="button" aria-label="Close">&times;</button>
       </div>
+
+      <div class="profile-badge-bar">
+        <div class="profile-badge-text">
+          <span class="kicker">Signed in as</span>
+          <strong>${escapeHtml(me.emoji)} ${escapeHtml(me.name)}</strong>
+        </div>
+        <button id="signOutBtn" class="ghost-btn" type="button">Switch Profile / Sign Out</button>
+      </div>
+
       <p class="helper-text">Tap any section to open it, or use the arrows to choose which <strong>top 4</strong> appear on your bottom nav bar.</p>
 
       <div class="reorder-list">${rows}</div>
@@ -34,8 +51,8 @@ export function openMenuSheet({ openSheet, closeSheet, navigate, rerender }) {
       <div class="section-head" style="margin: 8px 0 0;">
         <span class="kicker">Google Sheets Backend</span>
       </div>
-      <input id="sheetUrlInput" class="text-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${state.scriptUrl}">
-      <input id="userTokenInput" class="text-input" type="text" placeholder="User ID / Token (default: primary)" value="${state.userToken}">
+      <input id="sheetUrlInput" class="text-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(state.scriptUrl)}">
+      <input id="userTokenInput" class="text-input" type="password" placeholder="Profile PIN / Token" value="${escapeHtml(state.userToken)}">
       <button id="saveSyncBtn" class="cta-btn accent full-width" type="button">Save &amp; Sync Sheet</button>
 
       <div class="form-row" style="margin-top: 4px;">
@@ -46,6 +63,12 @@ export function openMenuSheet({ openSheet, closeSheet, navigate, rerender }) {
 
     const panel = document.getElementById("sheetPanel");
     panel.querySelector("#closeMenu").addEventListener("click", closeSheet);
+
+    panel.querySelector("#signOutBtn").addEventListener("click", () => {
+      clearSessionForSignOut();
+      closeSheet();
+      rerender();
+    });
 
     panel.querySelectorAll("[data-go]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -71,7 +94,7 @@ export function openMenuSheet({ openSheet, closeSheet, navigate, rerender }) {
 
     panel.querySelector("#saveSyncBtn").addEventListener("click", async () => {
       state.scriptUrl = panel.querySelector("#sheetUrlInput").value.trim();
-      state.userToken = panel.querySelector("#userTokenInput").value.trim() || "primary";
+      state.userToken = panel.querySelector("#userTokenInput").value.trim();
       persistState();
       closeSheet();
       await syncAllFromBackend();

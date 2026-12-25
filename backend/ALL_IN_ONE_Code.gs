@@ -61,12 +61,50 @@ function getSheet(name) {
   return sheet;
 }
 
-function normalizeDate(val) {
-  if (val instanceof Date) {
+function formatDateCell(val, displayVal) {
+  const disp = String(displayVal || "").trim();
+  const dispIso = disp.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T|\s)/);
+  if (dispIso) {
+    return dispIso[1] + "-" + ("0" + dispIso[2]).slice(-2) + "-" + ("0" + dispIso[3]).slice(-2);
+  }
+
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {
     const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
     return Utilities.formatDate(val, tz, "yyyy-MM-dd");
   }
-  return String(val || "").trim();
+
+  const raw = String(val || "").trim();
+  const rawIso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T|\s)/);
+  if (rawIso) {
+    return rawIso[1] + "-" + ("0" + rawIso[2]).slice(-2) + "-" + ("0" + rawIso[3]).slice(-2);
+  }
+
+  const candidate = disp || raw;
+  if (!candidate) return "";
+  const withYear = /\b\d{4}\b/.test(candidate)
+    ? candidate
+    : candidate.replace(/^[A-Za-z]{3,9},?\s+/, "") + ", " + new Date().getFullYear();
+  const parsed = new Date(withYear);
+  if (!isNaN(parsed.getTime())) {
+    const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    return Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
+  }
+  return candidate;
+}
+
+function normalizeDate(val) {
+  return formatDateCell(val, "");
+}
+
+function getUserProfilesMap() {
+  const raw = PropertiesService.getScriptProperties().getProperty("USER_PROFILES");
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
 }
 
 function withWriteLock(fn) {
@@ -79,53 +117,111 @@ function withWriteLock(fn) {
   }
 }
 
-function readAllForUser(userId) {
-  // 1. Moods
-  const moodRows = getSheet("MoodLogs").getDataRange().getValues().slice(1);
-  const moods = [];
+function readUserData(userId, includePrivate) {
+  // 1. Moods (deduplicated by normalized YYYY-MM-DD, latest row wins, sorted chronologically)
+  const moodRange = getSheet("MoodLogs").getDataRange();
+  const moodRows = moodRange.getValues().slice(1);
+  const moodDisplays = moodRange.getDisplayValues().slice(1);
+  const moodMap = {};
   for (let i = 0; i < moodRows.length; i++) {
     const r = moodRows[i];
-    if (String(r[0]) !== userId || !r[1]) continue;
-    let tags = [];
-    try { tags = r[3] ? JSON.parse(r[3]) : []; } catch (e) { tags = []; }
-    moods.push({
-      date: normalizeDate(r[1]),
-      score: Number(r[2]),
-      tags: tags,
-      note: String(r[4] || "")
-    });
-  }
+    const dr = moodDisplays[i] || [];
+    if (String(r[0]) !== userId || (!r[1] && !dr[1])) continue;
+    const d = formatDateCell(r[1], dr[1]);
+    const score = Number(r[2]);
+    if (!d || isNaN(score) || score < 1 || score > 10) continue;
 
-  // 2. Habit Definitions
-  const defRows = getSheet("HabitDefs").getDataRange().getValues().slice(1);
-  const habits = [];
+    if (includePrivate) {
+      let tags = [];
+      try { tags = r[3] ? JSON.parse(r[3]) : []; } catch (e) { tags = []; }
+      moodMap[d] = {
+        date: d,
+        score: score,
+        tags: Array.isArray(tags) ? tags : [],
+        note: String(r[4] || "")
+      };
+    } else {
+      // Strict privacy boundary: partner moods never expose notes or tags
+      moodMap[d] = { date: d, score: score };
+    }
+  }
+  const moods = Object.keys(moodMap)
+    .sort()
+    .map(function (k) { return moodMap[k]; });
+
+  // 2. Habit Definitions (deduplicated by habit_id, latest row wins)
+  const defRange = getSheet("HabitDefs").getDataRange();
+  const defRows = defRange.getValues().slice(1);
+  const defDisplays = defRange.getDisplayValues().slice(1);
+  const habitMap = {};
+  const habitOrder = [];
   for (let i = 0; i < defRows.length; i++) {
     const r = defRows[i];
+    const dr = defDisplays[i] || [];
     if (String(r[0]) !== userId || !r[1]) continue;
-    habits.push({
-      id: String(r[1]),
+    const hid = String(r[1]);
+    if (!habitMap[hid]) habitOrder.push(hid);
+    habitMap[hid] = {
+      id: hid,
       name: String(r[2]),
       emoji: String(r[3] || "✨"),
-      startDate: normalizeDate(r[4]),
+      startDate: formatDateCell(r[4], dr[4]),
       targetDays: Number(r[5] || 0),
       active: r[6] !== false && String(r[6]).toLowerCase() !== "false"
-    });
+    };
   }
+  const habits = habitOrder.map(function (hid) { return habitMap[hid]; });
 
-  // 3. Habit Logs
-  const logRows = getSheet("HabitLogs").getDataRange().getValues().slice(1);
+  // 3. Habit Logs (normalized YYYY-MM-DD keys, deduplicated cleanly)
+  const logRange = getSheet("HabitLogs").getDataRange();
+  const logRows = logRange.getValues().slice(1);
+  const logDisplays = logRange.getDisplayValues().slice(1);
   const habitLogs = {};
   for (let i = 0; i < logRows.length; i++) {
     const r = logRows[i];
-    if (String(r[0]) !== userId || !r[1] || !r[2]) continue;
-    const d = normalizeDate(r[1]);
+    const dr = logDisplays[i] || [];
+    if (String(r[0]) !== userId || (!r[1] && !dr[1]) || !r[2]) continue;
+    const d = formatDateCell(r[1], dr[1]);
+    if (!d) continue;
     const hid = String(r[2]);
-    const done = r[3] === true || String(r[3]).toLowerCase() === "true";
+    const done = r[3] === true || String(r[3]).trim().toLowerCase() === "true";
     if (!habitLogs[d]) habitLogs[d] = {};
     habitLogs[d][hid] = done;
   }
 
-  return { moods, habits, habitLogs };
+  return { moods: moods, habits: habits, habitLogs: habitLogs };
+}
+
+function readAllForUser(userId) {
+  const own = readUserData(userId, true);
+  const profiles = getUserProfilesMap();
+  const meCfg = profiles[userId] || {};
+  const profile = {
+    userId: userId,
+    name: String(meCfg.name || userId)
+  };
+
+  let partner = null;
+  const partnerId = meCfg.partnerId ? String(meCfg.partnerId).trim() : "";
+  if (partnerId) {
+    const partnerCfg = profiles[partnerId] || {};
+    const partnerData = readUserData(partnerId, false);
+    partner = {
+      userId: partnerId,
+      name: String(partnerCfg.name || partnerId),
+      moods: partnerData.moods,
+      habits: partnerData.habits,
+      habitLogs: partnerData.habitLogs
+    };
+  }
+
+  return {
+    moods: own.moods,
+    habits: own.habits,
+    habitLogs: own.habitLogs,
+    profile: profile,
+    partner: partner
+  };
 }
 
 function upsertMood(userId, p) {
@@ -140,9 +236,11 @@ function upsertMood(userId, p) {
 
   return withWriteLock(() => {
     const sheet = getSheet("MoodLogs");
-    const rows = sheet.getDataRange().getValues();
+    const range = sheet.getDataRange();
+    const rows = range.getValues();
+    const displays = range.getDisplayValues();
     for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]) === userId && normalizeDate(rows[i][1]) === date) {
+      if (String(rows[i][0]) === userId && formatDateCell(rows[i][1], (displays[i] || [])[1]) === date) {
         sheet.getRange(i + 1, 3, 1, 4).setValues([[score, tagsJson, note, now]]);
         return { action: "updated", date };
       }
@@ -200,11 +298,13 @@ function upsertHabitLog(userId, p) {
 
   return withWriteLock(() => {
     const sheet = getSheet("HabitLogs");
-    const rows = sheet.getDataRange().getValues();
+    const range = sheet.getDataRange();
+    const rows = range.getValues();
+    const displays = range.getDisplayValues();
     for (let i = 1; i < rows.length; i++) {
       if (
         String(rows[i][0]) === userId &&
-        normalizeDate(rows[i][1]) === date &&
+        formatDateCell(rows[i][1], (displays[i] || [])[1]) === date &&
         String(rows[i][2]) === habitId
       ) {
         sheet.getRange(i + 1, 4, 1, 2).setValues([[completed, now]]);
