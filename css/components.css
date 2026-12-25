@@ -256,14 +256,19 @@
 }
 .cal-sq:active { transform: scale(0.92); }
 .cal-sq.done {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #246E49;
+  border-color: #1D5A3B;
   color: #FCFBF7;
   font-weight: 700;
 }
 .cal-sq.today-sq:not(.done) {
   border-color: var(--accent);
   color: var(--accent-text);
+  font-weight: 700;
+}
+.habit-cal-wrap .cal-sq.today-sq:not(.done):not(.pct-logged) {
+  border-color: var(--ok);
+  color: var(--ok);
   font-weight: 700;
 }
 .cal-sq.future-sq:not(.done) {
@@ -511,3 +516,1026 @@
 .form-row { display: flex; gap: 8px; align-items: center; }
 .helper-text { margin: 0; font-size: 12px; color: var(--text-muted); }
 .empty-box { text-align: center; padding: 28px 14px; color: var(--text-muted); }
+
+/* =========================================================================
+   US TAB — PARTNER SHARING (SWISS LEDGER READ-ONLY VIEW)
+   ========================================================================= */
+.us-ledger-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.us-col {
+  padding: 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.us-col + .us-col {
+  border-left: 1px solid var(--border);
+}
+
+.us-person-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.us-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.us-dot.partner { background: var(--partner-accent); }
+
+.us-person-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-mood-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.us-mood-emoji {
+  font-size: 30px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.us-mood-score {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.us-mood-denom {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.us-mood-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-habit-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.us-habit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-habit-count {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.us-habit-pct {
+  color: var(--text-muted);
+}
+
+.us-progress-track {
+  height: 6px;
+  background: var(--surface-pressed);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill.partner {
+  background: var(--partner-accent);
+}
+
+/* Dual-Line Chart Legend & Inspect Header */
+.us-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.us-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.us-legend-swatch {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.us-legend-swatch.partner { background: var(--partner-accent); }
+
+.us-chart-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-inspect-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.us-inspect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+.us-inspect-pill.primary strong { color: var(--accent-text); }
+.us-inspect-pill.partner strong { color: var(--partner-accent); }
+
+/* Read-Only Partner Habits List */
+.us-habit-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.us-habit-row + .us-habit-row {
+  border-top: 1px solid var(--border);
+}
+
+.us-habit-row.done {
+  background: var(--surface-done);
+}
+
+.us-habit-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.us-readonly-indicator {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: transparent;
+  flex-shrink: 0;
+}
+
+.us-habit-row.done .us-readonly-indicator {
+  background: var(--partner-accent);
+  border-color: var(--partner-accent);
+  color: #FCFBF7;
+}
+
+.us-habit-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.us-habit-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-streak-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.us-streak-badge.hot {
+  background: var(--partner-accent-soft);
+  border-color: transparent;
+  color: var(--partner-accent);
+}
+
+/* Section 4: 7-Day Consistency Telemetry Strip */
+.us-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-tel-col {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.us-tel-col + .us-tel-col {
+  border-left: 1px solid var(--border);
+}
+
+.us-tel-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.us-tel-val {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.us-tel-val.primary { color: var(--accent-text); }
+.us-tel-val.partner { color: var(--partner-accent); }
+
+/* Unconnected / Setup Guide Card */
+.us-setup-card {
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.us-setup-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.us-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* =========================================================================
+   UPDATE 1: SIGN-IN GATE & MENU PROFILE BADGE
+   ========================================================================= */
+.signin-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 0 12px;
+}
+
+.signin-header {
+  text-align: center;
+  padding: 4px 6px 2px;
+}
+
+.signin-wordmark {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.signin-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.signin-profiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.signin-profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--border);
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.signin-profile-card:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.signin-profile-card.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.signin-profile-emoji {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.signin-profile-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.signin-pin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.signin-pin-input {
+  text-align: center;
+  font-family: var(--font-mono);
+  letter-spacing: 0.16em;
+  font-weight: 600;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pin-key {
+  height: 46px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.1s ease, transform 0.08s ease;
+}
+
+.pin-key:active {
+  background: var(--surface-pressed);
+  transform: scale(0.97);
+}
+
+.pin-key-util {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.signin-url-toggle-row {
+  text-align: center;
+  margin: -4px 0;
+}
+
+.signin-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--err);
+  background: rgba(184, 46, 30, 0.07);
+  color: var(--err);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.profile-badge-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.profile-badge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.profile-badge-text strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================================
+   UPDATE 2: FLOATING MOOD CHART TOOLTIPS & GUIDE LINE
+   ========================================================================= */
+.chart-wrap {
+  position: relative;
+  overflow: visible;
+}
+
+.chart-guide {
+  stroke: #161614;
+  stroke-opacity: 0.28;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  max-width: calc(100% - 16px);
+  background: var(--text);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(22, 22, 20, 0.24);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  --arrow-left: 50%;
+}
+
+.chart-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.chart-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--arrow-left);
+  transform: translateX(-50%);
+  border-width: 6px 6px 0 6px;
+  border-style: solid;
+  border-color: var(--text) transparent transparent transparent;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.chart-tooltip-date {
+  color: rgba(252, 251, 247, 0.72);
+  font-size: 10px;
+}
+
+.chart-tooltip-score {
+  font-weight: 600;
+  color: var(--surface);
+}
+
+.chart-tooltip-note {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(252, 251, 247, 0.16);
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: rgba(252, 251, 247, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart-tooltip-dual {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.chart-tooltip-dual strong {
+  color: var(--surface);
+}
+
+/* =========================================================================
+   UPDATE 3: INLINE MONTHLY CALENDARS (MOOD & HABITS)
+   ========================================================================= */
+.cal-month-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.cal-streak-line {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.cal-sq.today-sq {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.habit-cal-wrap .cal-sq.today-sq {
+  box-shadow: inset 0 0 0 1.5px var(--ok);
+}
+
+.habit-cal-wrap .cal-sq.done.today-sq {
+  box-shadow: inset 0 0 0 1.5px rgba(252, 251, 247, 0.7);
+}
+
+.cal-tooltip-wrap {
+  position: relative;
+  overflow: visible;
+}
+
+.cal-inspect {
+  min-height: 22px;
+  margin: 0 0 8px;
+  padding: 5px 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.cal-inspect-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-inspect strong {
+  color: var(--text);
+}
+
+.cal-legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cal-sq.selected-sq {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.cal-legend-bar {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.cal-legend-step {
+  display: block;
+  height: 100%;
+}
+
+.cal-legend-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.cal-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 10px;
+  margin-bottom: 2px;
+}
+
+.cal-filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.cal-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.cal-filter-pill.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+/* =========================================================================
+   UPDATE 4: US SNAPSHOT CARDS, READ-ONLY STATUS PILL & MUTUAL HIGHLIGHTS
+   ========================================================================= */
+.us-snapshot-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.us-person-card {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  border-top: 3px solid var(--accent);
+}
+
+.us-person-card.partner {
+  border-top-color: var(--partner-accent);
+}
+
+.us-slim-track {
+  height: 6px;
+  margin: 4px 0 0;
+}
+
+.us-habit-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.us-status-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.us-status-pill.done {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* Habit-by-Habit Breakdown on Us Page */
+.us-breakdown-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.us-breakdown-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.us-breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.us-breakdown-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.us-shared-row {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.us-shared-row + .us-shared-row {
+  border-top: 1px solid var(--border);
+}
+
+.us-shared-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 0;
+}
+
+.us-shared-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.us-shared-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.us-shared-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.us-shared-who {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-shared-cell-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.us-indiv-row {
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--surface);
+}
+
+.us-indiv-row + .us-indiv-row {
+  border-top: 1px solid var(--border);
+}
+
+.us-indiv-row.done {
+  background: var(--surface-done);
+}
+
+.us-indiv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.us-indiv-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.us-mini-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.us-mini-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.us-mini-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.us-mini-dot.done {
+  background: #246E49;
+  border-color: #1D5A3B;
+}
+
+.us-mini-rate {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.us-shared-cell .us-status-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+.us-shared-cell .us-streak-badge {
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.us-shared-cell .us-mini-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.us-telemetry-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.us-telemetry-card .us-telemetry-grid {
+  border: none;
+  border-radius: 0;
+}
+
+.us-mutual-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.us-mutual-streak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.us-mutual-streak strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.us-mutual-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "tandem-v1.0.4";
+const CACHE_NAME = "tandem-v1.1.3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const ASSETS = [
   "./js/views/today.js",
   "./js/views/habits.js",
   "./js/views/mood.js",
+  "./js/views/us.js",
   "./js/views/stubs.js",
   "./js/views/menu.js",
   "./assets/icons/icon.svg"

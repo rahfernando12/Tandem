@@ -6,12 +6,85 @@ import {
   getMoodForDate,
   getOverallHabitCompletion,
   getGlobalStreak,
+  getDisplayNames,
   loadSampleData,
   escapeHtml,
   persistState,
-  formatAxisDate
+  formatAxisDate,
+  formatTooltipDate
 } from "../state.js";
 import { postAction } from "../api.js";
+
+let activeTooltipDismiss = null;
+
+document.addEventListener("pointerdown", (e) => {
+  if (!activeTooltipDismiss) return;
+  const { wrap, hide } = activeTooltipDismiss;
+  if (!wrap || !document.contains(wrap) || !wrap.contains(e.target)) {
+    hide();
+    activeTooltipDismiss = null;
+  }
+});
+
+export function registerTooltipDismiss(wrap, hide) {
+  if (activeTooltipDismiss && activeTooltipDismiss.wrap !== wrap) {
+    activeTooltipDismiss.hide();
+  }
+  activeTooltipDismiss = { wrap, hide };
+}
+
+export function clearTooltipDismiss(wrap) {
+  if (activeTooltipDismiss && activeTooltipDismiss.wrap === wrap) {
+    activeTooltipDismiss = null;
+  }
+}
+
+export function positionChartTooltip(wrap, svg, tooltip, ptX, ptY, viewW, viewH) {
+  const wrapRect = wrap.getBoundingClientRect();
+  const svgRect = svg.getBoundingClientRect();
+  if (!svgRect.width || !wrapRect.width) return;
+
+  const px = (svgRect.left - wrapRect.left) + (ptX / viewW) * svgRect.width;
+  const py = (svgRect.top - wrapRect.top) + (ptY / viewH) * svgRect.height;
+
+  tooltip.classList.add("visible");
+  const tipW = tooltip.offsetWidth;
+  const tipH = tooltip.offsetHeight;
+  const wrapW = wrap.clientWidth;
+
+  const maxLeft = Math.max(8, wrapW - tipW - 8);
+  const left = Math.max(8, Math.min(maxLeft, px - tipW / 2));
+  const top = py - tipH - 12;
+  const arrowLeft = Math.max(12, Math.min(tipW - 12, px - left));
+
+  tooltip.style.left = `${left.toFixed(1)}px`;
+  tooltip.style.top = `${top.toFixed(1)}px`;
+  tooltip.style.setProperty("--arrow-left", `${arrowLeft.toFixed(1)}px`);
+}
+
+export function positionElementTooltip(wrap, targetEl, tooltip) {
+  if (!wrap || !targetEl || !tooltip) return;
+  const wrapRect = wrap.getBoundingClientRect();
+  const sqRect = targetEl.getBoundingClientRect();
+  if (!wrapRect.width || !sqRect.width) return;
+
+  const cx = (sqRect.left - wrapRect.left) + sqRect.width / 2;
+  const topY = sqRect.top - wrapRect.top;
+
+  tooltip.classList.add("visible");
+  const tipW = tooltip.offsetWidth;
+  const tipH = tooltip.offsetHeight;
+  const wrapW = wrap.clientWidth;
+
+  const maxLeft = Math.max(8, wrapW - tipW - 8);
+  const left = Math.max(8, Math.min(maxLeft, cx - tipW / 2));
+  const top = topY - tipH - 10;
+  const arrowLeft = Math.max(12, Math.min(tipW - 12, cx - left));
+
+  tooltip.style.left = `${left.toFixed(1)}px`;
+  tooltip.style.top = `${top.toFixed(1)}px`;
+  tooltip.style.setProperty("--arrow-left", `${arrowLeft.toFixed(1)}px`);
+}
 
 export function openCommentsPopup({ openSheet, closeSheet, navigate }) {
   const entries = [...state.moods].sort((a, b) => b.date.localeCompare(a.date));
@@ -62,7 +135,7 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
     inspectEl.innerHTML = "<span>No mood entries yet</span><span></span>";
     container.innerHTML = `
       <div class="empty-box">
-        <p style="margin:0 0 12px;">Log your first mood to unlock your emotional trend curve.</p>
+        <p style="margin:0 0 12px;">Log your first mood to unlock the emotional trend curve.</p>
         <button id="sampleDataBtn" class="ghost-btn" type="button">Load Sample Week</button>
       </div>`;
     container.querySelector("#sampleDataBtn")?.addEventListener("click", () => {
@@ -97,30 +170,40 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
 
   const nodes = pts.map((p, idx) => `
     <g class="pt" data-idx="${idx}" style="cursor:pointer;">
-      <circle cx="${p.x}" cy="${p.y}" r="14" fill="transparent" />
-      <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#FCFBF7" stroke="#D94625" stroke-width="2.2" />
+      <circle cx="${p.x}" cy="${p.y}" r="16" fill="transparent" />
+      <circle class="pt-dot" cx="${p.x}" cy="${p.y}" r="4.5" fill="#FCFBF7" stroke="#D94625" stroke-width="2.2" />
     </g>
   `).join("");
 
   container.innerHTML = `
-    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood trend chart">
-      <defs>
-        <linearGradient id="tandemGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#D94625" stop-opacity="0.22" />
-          <stop offset="100%" stop-color="#D94625" stop-opacity="0.0" />
-        </linearGradient>
-      </defs>
-      ${grid}
-      <line x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" stroke="#161614" stroke-opacity="0.22" stroke-dasharray="4 4" />
-      ${list.length > 1 ? `<path d="${areaPath}" fill="url(#tandemGrad)" />` : ""}
-      ${list.length > 1 ? `<path d="${linePath}" fill="none" stroke="#D94625" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
-      ${nodes}
-      <text x="${padL}" y="${H - 4}" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[0].date)}</text>
-      ${list.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[list.length - 1].date)}</text>` : ""}
-    </svg>
+    <div class="chart-wrap">
+      <div class="chart-tooltip" role="tooltip" aria-hidden="true"></div>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood trend chart">
+        <defs>
+          <linearGradient id="tandemGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D94625" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#D94625" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        ${grid}
+        <line x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" stroke="#161614" stroke-opacity="0.22" stroke-dasharray="4 4" />
+        <line class="chart-guide" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" opacity="0" />
+        ${list.length > 1 ? `<path d="${areaPath}" fill="url(#tandemGrad)" />` : ""}
+        ${list.length > 1 ? `<path d="${linePath}" fill="none" stroke="#D94625" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+        ${nodes}
+        <text x="${padL}" y="${H - 4}" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[0].date)}</text>
+        ${list.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#666258">${formatAxisDate(list[list.length - 1].date)}</text>` : ""}
+      </svg>
+    </div>
   `;
 
-  const inspect = (idx) => {
+  const wrap = container.querySelector(".chart-wrap");
+  const svg = container.querySelector(".chart-svg");
+  const tooltip = container.querySelector(".chart-tooltip");
+  const guide = container.querySelector(".chart-guide");
+  let pinned = false;
+
+  const syncInspect = (idx) => {
     const m = list[idx];
     const emo = getEmotionByScore(m.score);
     inspectEl.innerHTML = `
@@ -129,15 +212,69 @@ export function renderTrendChart(container, inspectEl, moods, range, onSelectRan
     `;
   };
 
-  inspect(list.length - 1);
-  container.querySelectorAll(".pt").forEach((el) => {
-    const idx = Number(el.dataset.idx);
-    el.addEventListener("click", () => inspect(idx));
-    el.addEventListener("mouseenter", () => inspect(idx));
+  const hideTooltip = () => {
+    pinned = false;
+    tooltip.classList.remove("visible");
+    tooltip.setAttribute("aria-hidden", "true");
+    if (guide) guide.setAttribute("opacity", "0");
+    clearTooltipDismiss(wrap);
+  };
+
+  const showTooltip = (idx, pin = false) => {
+    const p = pts[idx];
+    if (!p) return;
+    syncInspect(idx);
+
+    const emo = getEmotionByScore(p.score);
+    const rawNote = (p.note || "").trim();
+    const noteSnippet = rawNote.length > 42 ? rawNote.slice(0, 42).trimEnd() + "…" : rawNote;
+
+    tooltip.innerHTML = `
+      <div class="chart-tooltip-row">
+        <span class="chart-tooltip-date">${escapeHtml(formatTooltipDate(p.date))}</span>
+        <span class="chart-tooltip-score">${emo ? emo.emoji + " " : ""}${p.score}/10</span>
+      </div>
+      ${noteSnippet ? `<div class="chart-tooltip-note">${escapeHtml(noteSnippet)}</div>` : ""}
+    `;
+    tooltip.setAttribute("aria-hidden", "false");
+
+    if (guide) {
+      guide.setAttribute("x1", p.x.toFixed(1));
+      guide.setAttribute("x2", p.x.toFixed(1));
+      guide.setAttribute("opacity", "1");
+    }
+
+    positionChartTooltip(wrap, svg, tooltip, p.x, p.y, W, H);
+
+    if (pin) {
+      pinned = true;
+      registerTooltipDismiss(wrap, hideTooltip);
+    }
+  };
+
+  syncInspect(list.length - 1);
+
+  container.querySelectorAll(".pt").forEach((node) => {
+    const idx = Number(node.dataset.idx);
+    node.addEventListener("mouseenter", () => showTooltip(idx, false));
+    node.addEventListener("mousemove", () => showTooltip(idx, false));
+    node.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showTooltip(idx, true);
+    });
+    node.addEventListener("touchstart", (e) => {
+      e.stopPropagation();
+      showTooltip(idx, true);
+    }, { passive: true });
+  });
+
+  wrap.addEventListener("mouseleave", () => {
+    if (!pinned) hideTooltip();
   });
 }
 
 export function renderTodayView(root, { navigate, rerender, openSheet, closeSheet }) {
+  const { me } = getDisplayNames();
   const date = state.selectedDate;
   const mood = getMoodForDate(date);
   const emo = mood ? getEmotionByScore(mood.score) : null;
@@ -154,7 +291,7 @@ export function renderTodayView(root, { navigate, rerender, openSheet, closeShee
   root.innerHTML = `
     <section class="reveal">
       <div class="section-head">
-        <span class="kicker">Today's Summary</span>
+        <span class="kicker">${escapeHtml(me.emoji)} ${escapeHtml(me.name)}&rsquo;s Summary</span>
         <button id="openCommentsBtn" class="link-btn" type="button">💬 Comments Log (${state.moods.length})</button>
       </div>
 

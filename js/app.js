@@ -1,9 +1,10 @@
-import { NAV_MODULES } from "./config.js";
-import { state, todayISO, addDays, formatShortDate } from "./state.js";
+import { NAV_MODULES, PROFILES } from "./config.js";
+import { state, todayISO, addDays, formatShortDate, persistState, escapeHtml } from "./state.js";
 import { bindApiCallbacks, syncAllFromBackend } from "./api.js";
 import { renderTodayView } from "./views/today.js";
 import { renderHabitsView } from "./views/habits.js";
 import { renderMoodView } from "./views/mood.js";
+import { renderUsView } from "./views/us.js";
 import { renderStubView } from "./views/stubs.js";
 import { openMenuSheet } from "./views/menu.js";
 
@@ -88,7 +89,212 @@ function renderNav() {
   });
 }
 
+function renderSignInGate() {
+  document.body.classList.add("signed-out");
+  el.errorBanner.classList.remove("visible");
+
+  let selectedProfileId = PROFILES[0].id;
+  let showUrlField = !state.scriptUrl;
+
+  el.viewRoot.innerHTML = `
+    <section class="signin-shell reveal">
+      <div class="signin-header">
+        <span class="kicker">Daily Ledger</span>
+        <h1 class="signin-wordmark">Tandem</h1>
+        <p class="signin-subtitle">Select your profile &amp; enter your PIN (one-time setup on this device)</p>
+      </div>
+
+      <div class="signin-profiles" role="radiogroup" aria-label="Select profile">
+        ${PROFILES.map((p, idx) => `
+          <button
+            class="card signin-profile-card ${idx === 0 ? "selected" : ""}"
+            data-profile-id="${escapeHtml(p.id)}"
+            type="button"
+            role="radio"
+            aria-checked="${idx === 0 ? "true" : "false"}">
+            <span class="signin-profile-emoji">${escapeHtml(p.emoji)}</span>
+            <span class="signin-profile-name">${escapeHtml(p.name)}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="card signin-pin-card">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <span class="kicker">Profile PIN</span>
+          <span class="kicker" id="pinCountLabel">0 chars</span>
+        </div>
+
+        <input
+          id="signInPinInput"
+          class="text-input signin-pin-input"
+          type="password"
+          autocomplete="off"
+          placeholder="Enter PIN or passphrase"
+          aria-label="Profile PIN or passphrase">
+
+        <div class="pin-keypad" role="group" aria-label="Numeric PIN keypad">
+          ${["1", "2", "3", "4", "5", "6", "7", "8", "9", "CLR", "0", "⌫"].map((key) => `
+            <button
+              class="pin-key ${key === "CLR" || key === "⌫" ? "pin-key-util" : ""}"
+              data-pin-key="${key}"
+              type="button">${key}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div id="signInUrlWrap" class="card signin-url-card" style="${showUrlField ? "" : "display:none;"}">
+        <div class="section-head" style="margin-bottom: 6px;">
+          <span class="kicker">Google Sheets /exec URL</span>
+        </div>
+        <input
+          id="signInUrlInput"
+          class="text-input"
+          type="url"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          value="${escapeHtml(state.scriptUrl)}">
+      </div>
+
+      ${!showUrlField ? `
+        <div class="signin-url-toggle-row">
+          <button id="toggleUrlConfigBtn" class="link-btn" type="button">Configure Sheet URL</button>
+        </div>
+      ` : ""}
+
+      <div id="signInError" class="signin-error" role="alert" style="display:none;"></div>
+
+      <button id="signInSubmitBtn" class="cta-btn accent full-width" type="button">Sign In &amp; Sync</button>
+    </section>
+  `;
+
+  const pinInput = el.viewRoot.querySelector("#signInPinInput");
+  const pinCountLabel = el.viewRoot.querySelector("#pinCountLabel");
+  const urlWrap = el.viewRoot.querySelector("#signInUrlWrap");
+  const urlInput = el.viewRoot.querySelector("#signInUrlInput");
+  const toggleUrlBtn = el.viewRoot.querySelector("#toggleUrlConfigBtn");
+  const errorBox = el.viewRoot.querySelector("#signInError");
+  const submitBtn = el.viewRoot.querySelector("#signInSubmitBtn");
+
+  const updatePinMeta = () => {
+    const len = pinInput.value.length;
+    pinCountLabel.textContent = len === 1 ? "1 char" : `${len} chars`;
+  };
+
+  const showError = (msg) => {
+    if (!msg) {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    } else {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+  };
+
+  el.viewRoot.querySelectorAll(".signin-profile-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      selectedProfileId = card.dataset.profileId;
+      el.viewRoot.querySelectorAll(".signin-profile-card").forEach((c) => {
+        const active = c.dataset.profileId === selectedProfileId;
+        c.classList.toggle("selected", active);
+        c.setAttribute("aria-checked", String(active));
+      });
+      showError(null);
+    });
+  });
+
+  pinInput.addEventListener("input", () => {
+    updatePinMeta();
+    showError(null);
+  });
+
+  el.viewRoot.querySelectorAll("[data-pin-key]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.pinKey;
+      if (key === "CLR") {
+        pinInput.value = "";
+      } else if (key === "⌫") {
+        pinInput.value = pinInput.value.slice(0, -1);
+      } else {
+        pinInput.value += key;
+      }
+      updatePinMeta();
+      showError(null);
+    });
+  });
+
+  if (toggleUrlBtn) {
+    toggleUrlBtn.addEventListener("click", () => {
+      showUrlField = !showUrlField;
+      urlWrap.style.display = showUrlField ? "" : "none";
+      toggleUrlBtn.textContent = showUrlField ? "Hide Sheet URL" : "Configure Sheet URL";
+    });
+  }
+
+  const handleSignIn = async () => {
+    const pin = pinInput.value.trim();
+    const enteredUrl = (urlInput ? urlInput.value.trim() : "") || state.scriptUrl;
+    const selectedProfile = PROFILES.find((p) => p.id === selectedProfileId) || PROFILES[0];
+
+    if (!pin) {
+      showError("Please enter your PIN to sign in.");
+      pinInput.focus();
+      return;
+    }
+
+    if (!enteredUrl || !enteredUrl.startsWith("https://")) {
+      showUrlField = true;
+      urlWrap.style.display = "";
+      if (toggleUrlBtn) toggleUrlBtn.textContent = "Hide Sheet URL";
+      showError("Please enter a valid Google Sheets /exec URL.");
+      urlInput?.focus();
+      return;
+    }
+
+    const prevToken = state.userToken;
+    const prevUrl = state.scriptUrl;
+    state.userToken = pin;
+    state.scriptUrl = enteredUrl;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Verifying...";
+    showError(null);
+
+    const ok = await syncAllFromBackend({
+      suppressBanner: true,
+      expectedUserId: selectedProfile.userId
+    });
+
+    if (!ok) {
+      state.userToken = prevToken;
+      state.scriptUrl = enteredUrl || prevUrl;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign In & Sync";
+      showError(state.lastSyncError || "Could not verify PIN. Please try again.");
+      return;
+    }
+
+    state.signedInProfileId = selectedProfile.id;
+    persistState();
+    document.body.classList.remove("signed-out");
+    lastAutoSyncAt = Date.now();
+    renderAll();
+  };
+
+  submitBtn.addEventListener("click", handleSignIn);
+  pinInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleSignIn();
+  });
+  urlInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleSignIn();
+  });
+}
+
 function renderAll() {
+  if (!state.signedInProfileId) {
+    renderSignInGate();
+    return;
+  }
+
+  document.body.classList.remove("signed-out");
   const mod = NAV_MODULES[state.activeTab] || NAV_MODULES.today;
   el.zoneTag.textContent = mod.tag;
   el.dateLabelBtn.textContent = formatShortDate(state.selectedDate);
@@ -98,21 +304,28 @@ function renderAll() {
   if (state.activeTab === "today") renderTodayView(el.viewRoot, ctx);
   else if (state.activeTab === "habits") renderHabitsView(el.viewRoot, ctx);
   else if (state.activeTab === "mood") renderMoodView(el.viewRoot, ctx);
+  else if (state.activeTab === "us") renderUsView(el.viewRoot, ctx);
   else renderStubView(el.viewRoot, state.activeTab);
 }
 
 el.prevDayBtn.addEventListener("click", () => {
   state.selectedDate = addDays(state.selectedDate, -1);
+  state.moodCalMonthOffset = 0;
+  state.habitCalMonthOffset = 0;
   renderAll();
 });
 
 el.nextDayBtn.addEventListener("click", () => {
   state.selectedDate = addDays(state.selectedDate, 1);
+  state.moodCalMonthOffset = 0;
+  state.habitCalMonthOffset = 0;
   renderAll();
 });
 
 el.dateLabelBtn.addEventListener("click", () => {
   state.selectedDate = todayISO();
+  state.moodCalMonthOffset = 0;
+  state.habitCalMonthOffset = 0;
   renderAll();
 });
 
@@ -128,7 +341,7 @@ bindApiCallbacks(
     el.statusLabel.textContent = label;
   },
   (errMsg) => {
-    if (errMsg) {
+    if (errMsg && state.signedInProfileId) {
       el.errorText.textContent = errMsg;
       el.errorBanner.classList.add("visible");
     } else {
@@ -145,7 +358,7 @@ let lastAutoSyncAt = 0;
 const AUTO_SYNC_DEBOUNCE_MS = 15000;
 
 function triggerAutoSync(force = false) {
-  if (!state.scriptUrl) return;
+  if (!state.signedInProfileId || !state.scriptUrl) return;
   const now = Date.now();
   if (!force && now - lastAutoSyncAt < AUTO_SYNC_DEBOUNCE_MS) return;
   lastAutoSyncAt = now;
